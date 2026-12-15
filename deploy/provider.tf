@@ -8,7 +8,7 @@ provider "oci" {
 }
 
 provider "oci" {
-  alias = "home"
+  alias                = "home"
   tenancy_ocid         = var.tenancy_ocid
   user_ocid            = var.user_ocid
   private_key_path     = var.private_key_path
@@ -22,7 +22,7 @@ terraform {
   required_providers {
     oci = {
       source  = "oracle/oci"
-      version = ">= 4.80.0"
+      version = ">= 9.3.0"
     }
   }
-} 
+}

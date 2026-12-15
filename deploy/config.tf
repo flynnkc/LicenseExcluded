@@ -6,7 +6,8 @@ module "network" {
 module "function" {
   source         = "./modules/function"
   compartment_id = var.compartment_id
-  subnet_ids     = [ module.network.subnet_id ]
+  subnet_ids     = [module.network.subnet_id]
+  archive_path   = "${path.module}/function.zip"
 }
 
 module "resource_scheduler" {
@@ -20,7 +21,7 @@ module "iam" {
   compartment_id = var.tenancy_ocid
   schedule_id    = module.resource_scheduler.schedule_id
   function_id    = module.function.function_id
-  providers      = {
+  providers = {
     oci = oci.home
   }
 }

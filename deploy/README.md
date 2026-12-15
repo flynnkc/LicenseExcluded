@@ -1,42 +1,55 @@
-# Deploy LicenseExcluded with Terraform
+# Deploy LicenseExcluded as a code-only OCI Function
 
-[![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?region=us-ashburn-1&zipUrl=https://github.com/flynnkc/LicenseExcluded/releases/download/0.1.14/release-0.1.14.zip)
+Terraform uploads a ZIP containing a statically linked Linux x86-64 executable named `func`. The function uses the managed `ol9` runtime with updates applied when the function is updated. [OCI Go archive requirements](https://docs.oracle.com/en-us/iaas/Content/Functions/Tasks/functions-codeonly-go.htm)
 
 ## Requirements
 
-- A region subscription to the **Ashburn/us-ashburn-1/iad** region
+- An OCI tenancy subscribed to Ashburn (`us-ashburn-1`).
+- Go 1.24 or newer and the `zip` command on the build machine.
+- Oracle OCI Terraform provider 9.3.0 or newer. [Provider release notes](https://github.com/oracle/terraform-provider-oci/releases/tag/v9.3.0)
 
-## Instructions
+## Build the function archive
 
-### Terraform CLI
+From the repository root, run:
 
-1. Edit *example.tfvars* with values from your tenancy
-1. In *deploy* directory (if using terraform):
-    1. `terraform init`
-    1. `terraform plan -var-file example.tfvars -out tf.plan`
-    1. `terraform apply "tf.plan"`
+```sh
+sh deploy/build-function.sh
+```
 
-### Resource Manager
+This writes `deploy/function.zip`. Build it before planning and rebuild it when the Go code or dependencies change. Terraform stores the uploaded archive in plan and state files, so keep those files in your protected Terraform storage.
 
-1. Upload **deploy** directory to Resource Manager and select the appropriate compartment.
-1. *Plan* and *Apply*
+## Deploy with Terraform CLI
 
-## End State
+Copy `deploy/example.tfvars` to `deploy/terraform.tfvars` and enter your tenancy, compartment, and authentication details. Set `region` to your tenancy's home region.
 
-Resources display name *LicenseExcluded\<Resource>*
+```sh
+terraform -chdir=deploy init -upgrade
+terraform -chdir=deploy plan -out=tf.plan
+terraform -chdir=deploy apply tf.plan
+```
+
+### Migrate an existing stack
+
+Use the existing stack's state when you upgrade. OCI requires a new function OCID when you switch deployment models. Review the plan for replacement of `module.function.oci_functions_function.function` and for updates to the scheduler target and dynamic group rule. If your provider plans an in-place update, regenerate the plan with `-replace=module.function.oci_functions_function.function`. Update any callers outside this stack that use the old function OCID or invoke endpoint. [OCI deployment model migration](https://docs.oracle.com/en-us/iaas/Content/Functions/Tasks/functions-codeonly-about.htm)
+
+The existing function name is reused, so scheduled invocations can be interrupted during replacement.
+
+## Deploy with OCI Resource Manager
+
+Build the function archive, then package the stack from the repository root:
+
+```sh
+(cd deploy && zip -r ../release-code-only.zip ./*.tf schema.yaml modules function.zip -x '*.DS_Store' '*/.terraform/*')
+```
+
+Upload `release-code-only.zip` to Resource Manager as the stack configuration. Select the compartment and run **Plan** and **Apply**. To migrate, update the configuration of the existing stack and review the plan for the changes described above.
+
+## End state
 
 ![Deployment Architecture](../images/deployment-architecture.png)
 
-- Function Application
-- Function
-- Log Group
-- Function Invoke Log
-- Dynamic Group
-- Resource Schedule
-- Required IAM policies
-- Virtual Cloud Network
-  - Private Subnet
-  - NAT Gateway
-  - Service Gateway
-  - Route Table
-  - Security List
+- Functions application and code-only function
+- Log group and function invocation log
+- Dynamic group and IAM policies
+- Resource Scheduler schedule targeting the function
+- Virtual cloud network with a private subnet, NAT gateway, service gateway, route table, and security list

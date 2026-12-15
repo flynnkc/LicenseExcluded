@@ -1,7 +1,5 @@
 # License Excluded
 
-[![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?region=us-ashburn-1&zipUrl=https://github.com/flynnkc/LicenseExcluded/releases/download/0.1.14/release-0.1.14.zip)
-
 This project is intended to manage licenses in [Oracle Cloud Infrastructure](https://www.oracle.com/cloud/) (OCI). Licenses can be either included as a part of the cost of OCI services, or existing licenses can be used with the "Bring Your Own License" option. If you have enough licenses available there is no good reason to select "License Included", but it's a common mistake.
 
 This project switches licensing on select services from License Included to BYOL.
@@ -22,19 +20,19 @@ This project switches licensing on select services from License Included to BYOL
 
 ## Architecture
 
-This script is meant to be run in an [OCI Function](https://docs.oracle.com/en-us/iaas/Content/Functions/Concepts/functionsoverview.htm). Funcions are serverless tools that are useful for short jobs. In addition, it prevents needing to store long-lived credentials as the Function will be able to dynamically retrive access tokens when needed.
+LicenseExcluded runs as a code-only OCI Function. Terraform deploys a ZIP containing the Go executable to OCI's managed Oracle Linux runtime. The function uses its OCI resource principal to access services.
 
-![Deployment Architecure](./images/deployment-architecture.png)
+![Deployment Architecture](./images/deployment-architecture.png)
 
 ### Terraform Deployment
 
-See the [README](deploy/README.md) in *deploy* to create the stack with [Terraform](https://www.terraform.io/)/[OpenTofu](https://opentofu.org/).
+See the [deployment guide](deploy/README.md) to build the archive, deploy the stack, or migrate an existing deployment.
 
 ### Manual Deployment
 
-1. Set up Fn development environment
-1. Create Function Application with network access
-1. Deploy Function from *src* directory to Function Application
+1. Run `sh deploy/build-function.sh` from the repository root.
+1. Create a Generic x86 OCI Functions application with network access.
+1. In the application, choose **Create from archive**, upload `deploy/function.zip`, select **ol9**, and set memory to 256 MB. Leave the handler field empty.
 1. Create a Dynamic Group with the function as a member
 1. Write Policies to allow the Function to interact with services
     - "Allow dynamic-group ${oci_identity_dynamic_group} to use autonomous-databases in tenancy"
