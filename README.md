@@ -22,6 +22,9 @@ This project switches licensing on select services from License Included to BYOL
 
 LicenseExcluded runs as a code-only OCI Function. Terraform deploys a ZIP containing the Go executable to OCI's managed Oracle Linux runtime. The function uses its OCI resource principal to access services.
 
+> [!WARNING]
+> The old deployment model required pulling a public container image from an external repository. That image is no longer available. If you are troubleshooting an existing deployment, start by redeploying LicenseExcluded as a code-only OCI Function to remove the dependency on the old container image build. Follow the [migration instructions](deploy/README.md#migrate-an-existing-stack).
+
 ![Deployment Architecture](./images/deployment-architecture.png)
 
 ### Terraform Deployment
