@@ -1,6 +1,6 @@
 # Deploy LicenseExcluded as a code-only OCI Function
 
-Terraform uploads a ZIP containing a statically linked Linux x86-64 executable named `func`. The function uses the managed `ol9` runtime with updates applied when the function is updated. [OCI Go archive requirements](https://docs.oracle.com/en-us/iaas/Content/Functions/Tasks/functions-codeonly-go.htm)
+Terraform uploads a ZIP containing a statically linked Linux executable named `func`. The function uses the managed `ol9` runtime with updates applied when the function is updated. [OCI Go archive requirements](https://docs.oracle.com/en-us/iaas/Content/Functions/Tasks/functions-codeonly-go.htm)
 
 ## Requirements
 
@@ -17,6 +17,16 @@ sh deploy/build-function.sh
 ```
 
 This writes `deploy/function.zip`. Build it before planning and rebuild it when the Go code or dependencies change. Terraform stores the uploaded archive in plan and state files, so keep those files in your protected Terraform storage.
+
+Use `--arch` to match the target OCI Functions application's shape.
+
+| Option | Application shape | Executable paths in ZIP |
+| --- | --- | --- |
+| `--arch amd64` (default) | `GENERIC_X86`, the shape used by this Terraform stack | `func` |
+| `--arch aarch64` | `GENERIC_ARM` | `func` |
+| `--arch multi` | `GENERIC_X86_ARM` | `fn-arch-x86/func`, `fn-arch-arm/func` |
+
+Each build replaces `deploy/function.zip` with the selected archive.
 
 ## Deploy with Terraform CLI
 
